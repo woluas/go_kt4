@@ -1,0 +1,28 @@
+name: kt4-orders
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: orders
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: kt4_admin_local
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d orders"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+  stan:
+    image: nats-streaming:0.25.6
+    command: ["-cid", "orders-cluster", "-store", "file", "-dir", "/data", "-max_msgs", "0", "-max_bytes", "0"]
+    ports:
+      - "127.0.0.1:4223:4222"
+    volumes:
+      - standata:/data
+volumes:
+  pgdata:
+  standata:
